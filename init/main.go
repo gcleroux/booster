@@ -17,11 +17,12 @@ import (
 
 	"github.com/yookoala/realpath"
 	"golang.org/x/sys/unix"
-	"gopkg.in/yaml.v3"
+	yaml "gopkg.in/yaml.v3"
 )
 
 const (
-	newRoot = "/booster.root"
+	newRoot   = "/booster.root"
+	lowerRoot = "/booster.lower"
 )
 
 var (
@@ -405,12 +406,23 @@ func mountRootFs(dev, fstype string) error {
 	}
 
 	rootMountFlags, options := mountFlags()
-	info("mounting %s->%s, fs=%s, flags=0x%x, options=%s", dev, newRoot, fstype, rootMountFlags, options)
-	if err := mount(dev, newRoot, fstype, rootMountFlags, options); err != nil {
-		// Note that this mounting function might be called multiple times
-		// e.g. in case of multiple devices needed to assemble the root array, see https://github.com/anatol/booster/issues/194
-		// It will try to mount it until mount() is successful.
-		return err
+
+	switch boosterVolatile {
+	case volatileNo:
+		if err := mountRootPlain(dev, fstype, rootMountFlags, options); err != nil {
+			return err
+		}
+	case volatileOverlay:
+		if err := mountRootOverlay(dev, fstype, rootMountFlags, options); err != nil {
+			return err
+		}
+	case volatileState:
+		if err := mountRootPlain(dev, fstype, rootMountFlags, options); err != nil {
+			return err
+		}
+		if err := mountVarVolatile(newRoot); err != nil {
+			return err
+		}
 	}
 
 	rootMounted.Done()

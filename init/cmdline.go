@@ -186,6 +186,17 @@ func parseParams(params string) error {
 			// booster.debug is an obsolete parameter
 			verbosityLevel = levelDebug
 			printToConsole = true
+		case "booster.volatile":
+			switch value {
+			case "no":
+				boosterVolatile = volatileNo
+			case "overlay":
+				boosterVolatile = volatileOverlay
+			case "state":
+				boosterVolatile = volatileState
+			default:
+				warning("unknown booster.volatile key: %s", value)
+			}
 		case "quiet":
 			verbosityLevel = levelError
 		case "root":
